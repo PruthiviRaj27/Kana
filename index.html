@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kana Practice - A clean, minimal web application to practice Japanese Hiragana and Katakana using flashcards, quizzes, matching, writing, and speed drills.">
+  <title>Kana Practice - Master Hiragana & Katakana</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* CSS RESET & VARIABLES */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    :root {
+      /* Dark Theme (Default) */
+      --bg-gradient-start: #0a0d14;
+      --bg-gradient-end: #0f131c;
+      --card-bg: rgba(22, 28, 38, 0.75);
+      --card-border: rgba(255, 255, 255, 0.05);
+      --card-shadow: rgba(0, 0, 0, 0.4);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --accent-primary: #f472b6; /* Soft Sakura Pink */
+      --accent-primary-hover: #ec4899;
+      --accent-secondary: #38bdf8; /* Soft Sky Blue */
+      --accent-secondary-hover: #0ea5e9;
+      
+      --card-front-bg: #1e293b;
+      --card-back-bg: #1e293b;
+      
+      --correct: #10b981; /* Flat Emerald */
+      --correct-bg: rgba(16, 185, 129, 0.1);
+      --correct-border: rgba(16, 185, 129, 0.2);
+      
+      --incorrect: #ef4444; /* Flat Red */
+      --incorrect-bg: rgba(239, 68, 68, 0.1);
+      --incorrect-border: rgba(239, 68, 68, 0.2);
+      
+      --info: #3b82f6;
+      --info-bg: rgba(59, 130, 246, 0.1);
+      
+      --border-radius-lg: 16px;
+      --border-radius-md: 12px;
+      --border-radius-sm: 8px;
+      
+      --transition-smooth: all 0.2s ease-in-out;
+    }
+
+    [data-theme="light"] {
+      /* Light Theme */
+      --bg-gradient-start: #fbf9f6; /* Soft Cream */
+      --bg-gradient-end: #f4efe8;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(15, 23, 42, 0.06);
+      --card-shadow: rgba(15, 23, 42, 0.03);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      
+      --accent-primary: #db2777;
+      --accent-primary-hover: #be185d;
+      --accent-secondary: #0284c7;
+      --accent-secondary-hover: #0369a1;
+      
+      --card-front-bg: #ffffff;
+      --card-back-bg: #ffffff;
+      
+      --correct: #059669;
+      --correct-bg: rgba(5, 150, 105, 0.06);
+      --correct-border: rgba(5, 150, 105, 0.15);
+      
+      --incorrect: #dc2626;
+      --incorrect-bg: rgba(220, 38, 38, 0.06);
+      --incorrect-border: rgba(220, 38, 38, 0.15);
+      
+      --info: #2563eb;
+      --info-bg: rgba(37, 99, 235, 0.06);
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(180deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+      transition: var(--transition-smooth);
+      position: relative;
+      padding-bottom: 2rem;
+    }
+
+    /* Ambient Decorative Background Circles */
+    .ambient-glow {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: 0;
+      opacity: 0.06;
+      pointer-events: none;
+      transition: var(--transition-smooth);
+    }
+
+    .ambient-glow-1 {
+      top: -10%;
+      left: -10%;
+      background: var(--accent-primary);
+    }
+
+    .ambient-glow-2 {
+      bottom: 10%;
+      right: -10%;
+      background: var(--accent-secondary);
+    }
+
+    /* Floating Sakura Petals Background Decoration */
+    .sakura-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      background: var(--accent-primary);
+      border-radius: 150% 0 150% 150%;
+      opacity: 0.15;
+      transform-origin: left top;
+      animation: drift 14s linear infinite, sway 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      0% {
+        transform: translateY(-10%) rotate(0deg);
+        left: 110%;
+      }
+      100% {
+        transform: translateY(110%) rotate(360deg);
+        left: -10%;
+      }
+    }
+
+    @keyframes sway {
+      0% {
+        margin-left: 0px;
+      }
+      100% {
+        margin-left: 60px;
+      }
+    }
+
+    header {
+      width: 100%;
+      max-width: 1000px;
+      padding: 2.25rem 2rem 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      cursor: pointer;
+    }
+
+    .logo-icon-wrapper {
+      color: var(--accent-primary);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    .logo-container:hover .logo-icon-wrapper {
+      transform: scale(1.1) rotate(-5deg);
+      color: var(--accent-primary-hover);
+    }
+
+    .logo-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .icon-button {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-secondary);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .icon-button:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .icon-button svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* MAIN CONTAINER & SCREEN TOGGLING */
+    main {
+      width: 90%;
+      max-width: 860px;
+      z-index: 10;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* DECORATED CARD SYSTEM */
+    .clean-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-lg);
+      box-shadow: 0 10px 30px var(--card-shadow);
+      padding: 2.25rem;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Sakura top accent bar on cards */
+    .clean-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      z-index: 10;
+    }
+
+    /* MULTI-STEP SETUP STYLE */
+    .setup-step {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .setup-step.active-step {
+      display: flex;
+    }
+
+    .step-indicator {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step-dot {
+      width: 24px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--card-border);
+      transition: var(--transition-smooth);
+    }
+
+    .step-dot.active {
+      background: var(--text-primary);
+      width: 36px;
+    }
+
+    .welcome-text {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .welcome-text h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .welcome-text p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* Step 2 Layout */
+    .setup-layout-step2 {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0.5rem 0;
+    }
+
+    .setup-section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .setup-section-title svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+    }
+
+    /* 6 Custom Mode Cards Grid */
+    .mode-selection {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .mode-card {
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      padding: 1.25rem 1rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      text-align: center;
+    }
+
+    .mode-card:hover {
+      border-color: var(--text-secondary);
+    }
+
+    .mode-card.active {
+      border-color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .mode-card svg {
+      width: 24px;
+      height: 24px;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .mode-card.active svg {
+      color: var(--text-primary);
+    }
+
+    .mode-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .mode-card p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* KANA COMPARATIVE TABLE DESIGN */
+    .setup-table-container {
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      overflow-x: auto;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .setup-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    .setup-table th, .setup-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: middle;
+    }
+
+    .setup-table th {
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(0, 0, 0, 0.1);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+    }
+
+    .setup-table tr {
+      transition: var(--transition-smooth);
+    }
+
+    .kana-cell-clickable {
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .kana-cell-clickable:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .kana-cell-clickable.selected {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .setup-table td.kana-col, .setup-table span.kana-col {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: var(--text-primary);
+    }
+
+    .row-checkbox {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    td.selected .row-checkbox {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+    }
+
+    .row-checkbox::after {
+      content: '';
+      width: 4px;
+      height: 7px;
+      border: solid var(--bg-gradient-start);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+      opacity: 0;
+      transition: var(--transition-smooth);
+      margin-top: -1px;
+    }
+
+    td.selected .row-checkbox::after {
+      opacity: 1;
+    }
+
+    /* Preset selections */
+    .presets-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .preset-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      color: var(--text-secondary);
+      padding: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: var(--border-radius-sm);
+      transition: var(--transition-smooth);
+    }
+
+    .preset-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+    }
+
+    /* Action Buttons */
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--bg-gradient-start);
+      border: none;
+      padding: 0.9rem;
+      border-radius: var(--border-radius-md);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+      position: relative;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-secondary);
+      padding: 0.65rem 1.15rem;
+      border-radius: var(--border-radius-sm);
+      font-weight: 500;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary-large {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-secondary);
+      padding: 0.9rem;
+      border-radius: var(--border-radius-md);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary-large:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    /* Writing canvas grid lines & Confetti canvas */
+    .canvas-grid-line {
+      position: absolute;
+      background: none;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .canvas-grid-horizontal {
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    .canvas-grid-vertical {
+      left: 50%;
+      top: 0;
+      width: 1px;
+      height: 100%;
+      border-left: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    [data-theme="light"] .canvas-grid-horizontal {
+      border-top-color: rgba(15, 23, 42, 0.08);
+    }
+    [data-theme="light"] .canvas-grid-vertical {
+      border-left-color: rgba(15, 23, 42, 0.08);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+    }
+
+    /* GAME HEADER */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .game-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .score-badge {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--border-radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .badge-correct {
+      color: var(--correct);
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+    }
+
+    .badge-incorrect {
+      color: var(--incorrect);
+      background: var(--incorrect-bg);
+      border-color: var(--incorrect-border);
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      border: 1px solid var(--card-border);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      border-radius: 2px;
+      transition: width 0.25s ease;
+    }
+
+    /* 3D FLASHCARD */
+    .flashcard-wrapper {
+      perspective: 1000px;
+      width: 100%;
+      height: 340px;
+      margin: 0 auto 2rem auto;
+      max-width: 380px;
+    }
+
+    .flashcard {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: var(--border-radius-lg);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.25rem;
+      box-shadow: 0 10px 25px var(--card-shadow);
+      background: var(--card-front-bg);
+    }
+
+    .card-face::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent-primary);
+      border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    }
+
+    .card-back {
+      background: var(--card-back-bg);
+      transform: rotateY(180deg);
+    }
+
+    .card-back::before {
+      background: var(--accent-secondary);
+    }
+
+    .card-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 12px;
+    }
+
+    .card-character {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 6.5rem;
+      font-weight: 500;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+    }
+
+    .card-romaji {
+      font-family: 'Outfit', sans-serif;
+      font-size: 4.5rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+      margin: auto 0;
+      text-transform: lowercase;
+    }
+
+    .card-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .card-row-info {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* Flashcards feedback controller */
+    .flashcard-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      width: 100%;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .btn-feedback {
+      flex: 1;
+      padding: 0.85rem;
+      border-radius: var(--border-radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border: none;
+      transition: var(--transition-smooth);
+      color: white;
+    }
+
+    .btn-feedback-wrong {
+      background: #dc2626;
+    }
+
+    .btn-feedback-wrong:hover {
+      background: #b91c1c;
+    }
+
+    .btn-feedback-right {
+      background: #059669;
+    }
+
+    .btn-feedback-right:hover {
+      background: #047857;
+    }
+
+    /* MULTIPLE CHOICE / QUIZ SCREEN */
+    .quiz-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .quiz-question-box {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-lg);
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      margin-bottom: 1.5rem;
+      max-width: 460px;
+    }
+
+    .quiz-question-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    }
+
+    .quiz-prompt {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-question {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 6rem;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .quiz-option {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      padding: 1.15rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: center;
+      outline: none;
+    }
+
+    .quiz-option:hover:not(.disabled) {
+      border-color: var(--text-secondary);
+    }
+
+    .quiz-option.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct);
+      color: var(--correct);
+    }
+
+    .quiz-option.incorrect {
+      background: var(--incorrect-bg);
+      border-color: var(--incorrect);
+      color: var(--incorrect);
+    }
+
+    .quiz-option.disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    /* KEYBOARD TYPING SCREEN STYLE */
+    .typing-input-field {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      padding: 0.85rem 1.15rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      color: var(--text-primary);
+      text-align: center;
+      outline: none;
+      transition: var(--transition-smooth);
+      margin-bottom: 1rem;
+    }
+
+    .typing-input-field:focus {
+      border-color: var(--text-primary);
+    }
+
+    /* MATCHING GAME SCREEN STYLE */
+    .matching-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.85rem;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .matching-card {
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      padding: 1.5rem 0.5rem;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 90px;
+      outline: none;
+    }
+
+    .matching-card:hover {
+      border-color: var(--text-secondary);
+    }
+
+    .matching-card.selected {
+      border-color: var(--accent-secondary);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--accent-secondary);
+    }
+
+    .matching-card.matched {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* WRITING CANVAS STYLE */
+    .canvas-container {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 2px dashed var(--card-border);
+      border-radius: var(--border-radius-lg);
+      margin: 0 auto 1.25rem auto;
+    }
+
+    #writing-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      cursor: crosshair;
+    }
+
+    .canvas-guide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 9.5rem;
+      color: var(--text-primary);
+      opacity: 0.06;
+      z-index: 1;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .canvas-guide.hidden {
+      opacity: 0;
+    }
+
+    /* SPEED RUSH STYLE */
+    .timer-bar-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      transition: width 0.05s linear;
+    }
+
+    .speed-pair-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .speed-char {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 5rem;
+      font-weight: 500;
+    }
+
+    .speed-equals {
+      font-size: 2.5rem;
+      color: var(--text-muted);
+    }
+
+    .speed-romaji {
+      font-size: 4rem;
+      font-weight: 700;
+    }
+
+    /* Shake animation for errors */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+      20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* RESULTS SCREEN */
+    .results-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      width: 100%;
+      margin-bottom: 2rem;
+    }
+
+    @media (min-width: 768px) {
+      .results-layout {
+        grid-template-columns: 0.9fr 1.1fr;
+      }
+    }
+
+    .circular-progress-box {
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-lg);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .circle-svg {
+      width: 130px;
+      height: 130px;
+      transform: rotate(-90deg);
+    }
+
+    .circle-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.03);
+      stroke-width: 10;
+    }
+
+    .circle-progress {
+      fill: none;
+      stroke: var(--text-primary);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      transition: stroke-dashoffset 1s ease-in-out;
+    }
+
+    .circle-percentage-text {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .circle-percentage-text .number {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .circle-percentage-text .label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0.15rem;
+    }
+
+    .stats-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      width: 100%;
+    }
+
+    .stat-card {
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-md);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .stat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-icon-correct {
+      background: var(--correct-bg);
+      color: var(--correct);
+      border: 1px solid var(--correct-border);
+    }
+
+    .stat-icon-incorrect {
+      background: var(--incorrect-bg);
+      color: var(--incorrect);
+      border: 1px solid var(--incorrect-border);
+    }
+
+    .stat-icon-speed {
+      background: var(--info-bg);
+      color: var(--info);
+      border: 1px solid rgba(59, 130, 246, 0.15);
+    }
+
+    .stat-icon-time {
+      background: rgba(139, 92, 246, 0.06);
+      color: #a78bfa;
+      border: 1px solid rgba(139, 92, 246, 0.15);
+    }
+
+    .stat-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .stat-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-val {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stat-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+
+    /* Wrong Answers Review Panel */
+    .review-panel {
+      background: rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-lg);
+      padding: 1.25rem;
+      width: 100%;
+    }
+
+    .review-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .review-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 0.4rem;
+    }
+
+    .review-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: var(--border-radius-sm);
+      padding: 0.4rem 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .review-item-kana {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .review-item-romaji {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+
+    .review-empty {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+      width: 100%;
+      padding: 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .review-empty svg {
+      width: 28px;
+      height: 28px;
+      color: var(--correct);
+    }
+
+    .results-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    @media (min-width: 600px) {
+      .results-actions {
+        flex-direction: row;
+      }
+      .results-actions button {
+        flex: 1;
+      }
+    }
+
+    /* FOOTER */
+    footer {
+      width: 100%;
+      max-width: 1000px;
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      z-index: 10;
+      margin-top: auto;
+    }
+
+    /* KEYBOARD SHORTCUTS TIP */
+    .shortcuts-tip {
+      display: none;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    @media (min-width: 768px) {
+      .shortcuts-tip {
+        display: flex;
+      }
+    }
+
+    .kbd {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 3px;
+      padding: 0.05rem 0.3rem;
+      font-family: monospace;
+      font-weight: bold;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 1.5rem 1rem 1rem 1rem;
+      }
+      .logo-text {
+        font-size: 1.2rem;
+      }
+      .logo-icon-wrapper {
+        font-size: 1.6rem;
+      }
+      .setup-table th, .setup-table td {
+        padding: 0.6rem 0.65rem;
+      }
+      .setup-table td.kana-col, .setup-table span.kana-col {
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      main {
+        width: 94%;
+      }
+      .welcome-text h1 {
+        font-size: 1.75rem;
+      }
+      .clean-card {
+        padding: 1.25rem 1rem;
+      }
+      .presets-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      .card-face {
+        padding: 1.25rem;
+      }
+      .flashcard-wrapper {
+        height: 290px;
+      }
+      .card-character {
+        font-size: 5.5rem;
+      }
+      .card-romaji {
+        font-size: 3.8rem;
+      }
+      .quiz-question-box {
+        padding: 2rem 1rem;
+      }
+      .quiz-question {
+        font-size: 5rem;
+      }
+      .quiz-grid {
+        grid-template-columns: 1fr;
+        gap: 0.65rem;
+      }
+      .quiz-option {
+        padding: 0.85rem;
+        font-size: 1.25rem;
+      }
+      .matching-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+      }
+      .matching-card {
+        height: 70px;
+        font-size: 1.2rem;
+      }
+      .canvas-container {
+        width: 100%;
+        max-width: 270px;
+        height: 270px;
+      }
+      .canvas-guide {
+        font-size: 8rem;
+      }
+      .speed-char {
+        font-size: 4rem;
+      }
+      .speed-romaji {
+        font-size: 3.2rem;
+      }
+      .speed-pair-container {
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      .stats-card-grid {
+        gap: 0.65rem;
+      }
+      .stat-card {
+        padding: 0.75rem;
+        gap: 0.5rem;
+      }
+      .stat-val {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Decorative Glowing Elements -->
+  <div class="ambient-glow ambient-glow-1"></div>
+  <div class="ambient-glow ambient-glow-2"></div>
+
+  <!-- Floating Sakura Petals Container -->
+  <div class="sakura-container">
+    <div class="petal" style="width: 10px; height: 15px; top: -10%; animation-duration: 12s, 4s; animation-delay: 0s, 0s;"></div>
+    <div class="petal" style="width: 7px; height: 11px; top: -10%; animation-duration: 17s, 3s; animation-delay: 2s, 1s; opacity: 0.12;"></div>
+    <div class="petal" style="width: 12px; height: 17px; top: -10%; animation-duration: 14s, 5s; animation-delay: 5s, 2s;"></div>
+    <div class="petal" style="width: 8px; height: 13px; top: -10%; animation-duration: 19s, 4.5s; animation-delay: 8s, 0.5s; opacity: 0.1;"></div>
+    <div class="petal" style="width: 10px; height: 15px; top: -10%; animation-duration: 13s, 3.5s; animation-delay: 11s, 1.5s;"></div>
+  </div>
+
+  <!-- Confetti Celebration Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Header Navbar -->
+  <header>
+    <div class="logo-container" id="logo-button" onclick="location.reload();">
+      <div class="logo-icon-wrapper">
+        あ
+      </div>
+      <div>
+        <div class="logo-text">Kana Practice</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <!-- Dark/Light Theme Toggle Button -->
+      <button class="icon-button" id="theme-toggle" title="Toggle Theme">
+        <svg id="theme-icon" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Application Wrapper -->
+  <main>
+    
+    <!-- 1. SETUP / SELECTION SCREEN -->
+    <section class="screen active" id="setup-screen">
+      <div class="welcome-text">
+        <h1 id="setup-welcome-title">Select Characters</h1>
+        <p id="setup-welcome-desc">Choose which characters you want to study.</p>
+      </div>
+
+      <div class="clean-card">
+        
+        <!-- Step Dot Indicator -->
+        <div class="step-indicator">
+          <div class="step-dot active" id="step-dot-1"></div>
+          <div class="step-dot" id="step-dot-2"></div>
+        </div>
+
+        <!-- STEP 1: CONTENT SELECTION -->
+        <div class="setup-step active-step" id="setup-step-1">
+          
+          <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.25rem;">
+            <!-- Presets selector -->
+            <div>
+              <div class="setup-section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                Presets
+              </div>
+              <div class="presets-row" style="margin-bottom: 0;">
+                <button class="preset-btn" id="preset-all">All Characters</button>
+                <button class="preset-btn" id="preset-hira-only">Hiragana Only</button>
+                <button class="preset-btn" id="preset-kata-only">Katakana Only</button>
+                <button class="preset-btn" id="preset-basic-only">Basic Only</button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- The Kana Table -->
+          <div class="setup-table-container">
+            <table class="setup-table">
+              <thead>
+                <tr>
+                  <th>Row Group</th>
+                  <th>Hiragana</th>
+                  <th>Katakana</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <!-- Javascript populated rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Lifetime Stats Box -->
+          <div id="lifetime-stats-box" style="display: none; justify-content: center; gap: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid var(--card-border); padding-top: 1rem;">
+            <div>Lifetime Sessions: <span id="lifetime-sessions-count" style="font-weight: 600; color: var(--text-secondary);">0</span></div>
+            <div>Lifetime Accuracy: <span id="lifetime-accuracy-pct" style="font-weight: 600; color: var(--text-secondary);">0%</span></div>
+          </div>
+
+          <button class="btn-primary" id="goto-step2-btn">
+            <span>Choose Practice Mode</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- STEP 2: MODE & SETTINGS SELECTION -->
+        <div class="setup-step" id="setup-step-2">
+          <div class="setup-layout-step2">
+            
+            <div class="setup-section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 16 12 12 8"></polygon></svg>
+              Practice Mode
+            </div>
+            <div class="mode-selection">
+              <div class="mode-card active" data-mode="flashcard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
+                <h3>Flashcards</h3>
+                <p>3D flipping card drill</p>
+              </div>
+              <div class="mode-card" data-mode="quiz">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>
+                <h3>Multiple Choice</h3>
+                <p>4-option quiz game</p>
+              </div>
+              <div class="mode-card" data-mode="typing">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20V5H2v14zM6 9h2v2H6V9zm0 4h12v2H6v-2zm4-4h2v2h-2V9zm4 0h2v2h-2V9zm4 0h2v2h-2V9z"></path></svg>
+                <h3>Keyboard Typing</h3>
+                <p>Type Romaji transcript</p>
+              </div>
+              <div class="mode-card" data-mode="matching">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <h3>Matching Pairs</h3>
+                <p>Match cards memory game</p>
+              </div>
+              <div class="mode-card" data-mode="writing">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <h3>Writing Board</h3>
+                <p>Trace stroke guides on screen</p>
+              </div>
+              <div class="mode-card" data-mode="speed">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <h3>Speed Rush</h3>
+                <p>Fast-paced True/False drill</p>
+              </div>
+            </div>
+
+          </div>
+
+          <div style="display: flex; gap: 0.85rem; width: 100%; margin-top: 1.25rem;">
+            <button class="btn-secondary-large" id="backto-step1-btn" style="flex: 0.35; margin-top: 0;">
+              <span>Back</span>
+            </button>
+            <button class="btn-primary" id="start-btn" style="flex: 0.65; margin-top: 0;">
+              <span>Start Session</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 2. FLASHCARD SCREEN -->
+    <section class="screen" id="flashcard-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-fc-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          
+          <div class="game-title">
+            <span>Flashcards</span>
+          </div>
+
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct">
+              <span id="fc-correct-count">0</span> Correct
+            </div>
+            <div class="score-badge badge-incorrect">
+              <span id="fc-incorrect-count">0</span> Review
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="fc-progress-bar"></div>
+        </div>
+
+        <!-- 3D Card Wrapper -->
+        <div class="flashcard-wrapper">
+          <div class="flashcard" id="card">
+            
+            <!-- CARD FRONT -->
+            <div class="card-face card-front">
+              <span class="card-tag" id="fc-card-tag-front">Hiragana</span>
+              
+              <div class="card-character" id="fc-display-front">あ</div>
+              
+              <div class="card-hint">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                <span>Click to flip</span>
+              </div>
+            </div>
+
+            <!-- CARD BACK -->
+            <div class="card-face card-back">
+              <span class="card-tag" id="fc-card-tag-back">Hiragana</span>
+              
+              <div class="card-romaji" id="fc-display-back">a</div>
+              
+              <div class="card-row-info" id="fc-row-info">Group: Vowels</div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Feedback buttons (Correct / Incorrect) -->
+        <div class="flashcard-actions">
+          <button class="btn-feedback btn-feedback-wrong" id="fc-wrong-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <span>Need Practice</span>
+          </button>
+          <button class="btn-feedback btn-feedback-right" id="fc-correct-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Got It</span>
+          </button>
+        </div>
+
+        <!-- Keyboard Shortcuts Note -->
+        <div class="shortcuts-tip">
+          <span><kbd>Space</kbd> to Flip Card</span>
+          <span><kbd>←</kbd> Need Practice</span>
+          <span><kbd>→</kbd> Got It</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MULTIPLE CHOICE SCREEN -->
+    <section class="screen" id="quiz-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-quiz-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+
+          <div class="game-title">
+            <span>Quiz</span>
+          </div>
+
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct">
+              <span id="quiz-correct-count">0</span> Correct
+            </div>
+            <div class="score-badge badge-incorrect">
+              <span id="quiz-incorrect-count">0</span> Wrong
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="quiz-progress-bar"></div>
+        </div>
+
+        <!-- Question View Box -->
+        <div class="quiz-container">
+          <div class="quiz-question-box" id="quiz-question-card">
+            <span class="card-tag" id="quiz-card-tag">Hiragana</span>
+            <div class="quiz-prompt" id="quiz-prompt-label">Select Romaji for:</div>
+            <div class="quiz-question" id="quiz-display-question">あ</div>
+            <div class="card-row-info" id="quiz-row-info">Group: Vowels</div>
+          </div>
+
+          <!-- 4 Multiple Choice Grid -->
+          <div class="quiz-grid" id="quiz-options-container">
+            <button class="quiz-option">a</button>
+            <button class="quiz-option">i</button>
+            <button class="quiz-option">u</button>
+            <button class="quiz-option">e</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW SCREEN 3: KEYBOARD TYPING SCREEN -->
+    <section class="screen" id="typing-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-typing-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="game-title"><span>Keyboard Typing</span></div>
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct"><span id="typing-correct-count">0</span> Correct</div>
+            <div class="score-badge badge-incorrect"><span id="typing-incorrect-count">0</span> Wrong</div>
+          </div>
+        </div>
+
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="typing-progress-bar"></div>
+        </div>
+
+        <div class="quiz-container">
+          <div class="quiz-question-box" id="typing-question-card">
+            <span class="card-tag" id="typing-card-tag">Hiragana</span>
+            <div class="quiz-prompt">Type Romaji transcription for:</div>
+            <div class="quiz-question" id="typing-display-question">あ</div>
+            <div class="card-row-info" id="typing-row-info">Group: Vowels</div>
+          </div>
+
+          <input type="text" class="typing-input-field" id="typing-input" placeholder="Type Romaji sound..." autocomplete="off" spellcheck="false">
+          <div id="typing-correct-feedback" style="color: var(--correct); font-weight: 600; font-size: 0.95rem; margin-top: 0.5rem; display: none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW SCREEN 4: MATCHING PAIRS SCREEN -->
+    <section class="screen" id="matching-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-matching-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="game-title"><span>Matching Pairs</span></div>
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct"><span id="matching-correct-count">0</span> Matches</div>
+            <div class="score-badge badge-incorrect"><span id="matching-incorrect-count">0</span> Misses</div>
+          </div>
+        </div>
+
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="matching-progress-bar"></div>
+        </div>
+
+        <div class="matching-grid" id="matching-grid">
+          <!-- Populated dynamically with 8 cards -->
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW SCREEN 5: WRITING BOARD SCREEN -->
+    <section class="screen" id="writing-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-writing-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="game-title"><span>Writing Board</span></div>
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct"><span id="writing-correct-count">0</span> Correct</div>
+            <div class="score-badge badge-incorrect"><span id="writing-incorrect-count">0</span> Review</div>
+          </div>
+        </div>
+
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="writing-progress-bar"></div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 1rem;">
+          <span class="card-tag" id="writing-card-tag">Hiragana</span>
+          <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;" id="writing-row-info">Group: Vowels</div>
+        </div>
+
+        <div class="canvas-container">
+          <canvas id="writing-canvas" width="300" height="300"></canvas>
+          <div class="canvas-grid-line canvas-grid-horizontal"></div>
+          <div class="canvas-grid-line canvas-grid-vertical"></div>
+          <div class="canvas-guide" id="canvas-guide-char">あ</div>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.25rem;">
+          <button class="btn-secondary" id="canvas-clear-btn" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Clear Canvas</button>
+          <button class="btn-secondary" id="canvas-guide-btn" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Hide Guide</button>
+          <button class="btn-primary" id="canvas-reveal-btn" style="padding: 0.5rem 1rem; font-size: 0.8rem; margin: 0;">Show Answer</button>
+        </div>
+
+        <!-- Revealed layout -->
+        <div id="writing-assessment-box" style="display: none; text-align: center; margin-top: 1rem;">
+          <div style="font-size: 2.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1rem;" id="writing-correct-romaji">a</div>
+          <div class="flashcard-actions">
+            <button class="btn-feedback btn-feedback-wrong" id="writing-wrong-btn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Need Practice</span>
+            </button>
+            <button class="btn-feedback btn-feedback-right" id="writing-correct-btn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Got It</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW SCREEN 6: SPEED RUSH SCREEN -->
+    <section class="screen" id="speed-screen">
+      <div class="clean-card">
+        <div class="game-header">
+          <button class="icon-button" id="exit-speed-btn" title="Exit Session">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="game-title"><span>Speed Rush</span></div>
+          <div style="display: flex; gap: 0.4rem;">
+            <div class="score-badge badge-correct"><span id="speed-correct-count">0</span> Correct</div>
+            <div class="score-badge badge-incorrect"><span id="speed-incorrect-count">0</span> Wrong</div>
+          </div>
+        </div>
+
+        <div class="timer-bar-container">
+          <div class="timer-bar" id="speed-timer-bar"></div>
+        </div>
+
+        <div class="quiz-container" style="max-width: 440px; margin: 0 auto;">
+          <div class="quiz-question-box" id="speed-question-card" style="padding: 2rem 1.5rem;">
+            <span class="card-tag" id="speed-card-tag">Hiragana</span>
+            <div class="quiz-prompt">Is this pair correct?</div>
+            <div class="speed-pair-container">
+              <span class="speed-char" id="speed-display-char">あ</span>
+              <span class="speed-equals">=</span>
+              <span class="speed-romaji" id="speed-display-romaji">a</span>
+            </div>
+            <div class="card-row-info" id="speed-row-info">Group: Vowels</div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; width: 100%;">
+            <button class="btn-feedback btn-feedback-wrong" id="speed-false-btn" style="flex: 1; padding: 1.15rem; font-size: 1.15rem;">False</button>
+            <button class="btn-feedback btn-feedback-right" id="speed-true-btn" style="flex: 1; padding: 1.15rem; font-size: 1.15rem;">True</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SESSION COMPLETE / STATS SCREEN -->
+    <section class="screen" id="results-screen">
+      <div class="clean-card">
+        
+        <div class="celebration-banner">
+          <h2 id="results-headline">Results</h2>
+          <p id="results-subtext">You completed your practice session.</p>
+        </div>
+
+        <div class="results-layout">
+          
+          <!-- Accuracy Circular Gauge -->
+          <div class="circular-progress-box">
+            <div style="position: relative; display: flex; align-items: center; justify-content: center;">
+              <svg class="circle-svg">
+                <circle class="circle-bg" cx="65" cy="65" r="55"></circle>
+                <circle class="circle-progress" id="results-circle" cx="65" cy="65" r="55"></circle>
+              </svg>
+              <div class="circle-percentage-text">
+                <span class="number" id="results-accuracy-pct">0%</span>
+                <span class="label">Accuracy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Stats Grid -->
+          <div class="stats-card-grid">
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-correct">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-val" id="results-correct-stat">0</span>
+                <span class="stat-lbl">Correct</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-incorrect">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-val" id="results-incorrect-stat">0</span>
+                <span class="stat-lbl">Needs Work</span>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-time">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-val" id="results-time-stat">0:00</span>
+                <span class="stat-lbl">Total Time</span>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon stat-icon-speed">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-val" id="results-speed-stat">0.0s</span>
+                <span class="stat-lbl">Per Card</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Wrong Answers Review List -->
+        <div class="review-panel">
+          <div class="review-title">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            Review Characters
+          </div>
+          
+          <div class="review-list" id="results-review-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Action options -->
+        <div class="results-actions">
+          <button class="btn-secondary" id="results-retry-wrong-btn" style="flex: 1.2;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+            <span>Review Failed Cards</span>
+          </button>
+          
+          <button class="btn-primary" id="results-restart-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
+            <span>Restart</span>
+          </button>
+
+          <button class="btn-secondary" id="results-exit-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Menu</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>© 2026 Kana Practice. All rights reserved. <br> Contact: <a href="mailto:pruthivirajm1997@gmail.com" style="color: var(--text-secondary); text-decoration: none;">pruthivirajm1997@gmail.com</a></p>
+  </footer>
+
+  <!-- DATABASE AND APPLICATION CODE -->
+  <script>
+    // 1. CHARACTER KANA DATABASE
+    const KANA_DATA = {
+      hiragana: {
+        vowels: [
+          { char: 'あ', romaji: 'a', row: 'Vowels', type: 'Hiragana' },
+          { char: 'い', romaji: 'i', row: 'Vowels', type: 'Hiragana' },
+          { char: 'う', romaji: 'u', row: 'Vowels', type: 'Hiragana' },
+          { char: 'え', romaji: 'e', row: 'Vowels', type: 'Hiragana' },
+          { char: 'お', romaji: 'o', row: 'Vowels', type: 'Hiragana' }
+        ],
+        kRow: [
+          { char: 'か', romaji: 'ka', row: 'K-Row', type: 'Hiragana' },
+          { char: 'き', romaji: 'ki', row: 'K-Row', type: 'Hiragana' },
+          { char: 'く', romaji: 'ku', row: 'K-Row', type: 'Hiragana' },
+          { char: 'け', romaji: 'ke', row: 'K-Row', type: 'Hiragana' },
+          { char: 'こ', romaji: 'ko', row: 'K-Row', type: 'Hiragana' }
+        ],
+        sRow: [
+          { char: 'さ', romaji: 'sa', row: 'S-Row', type: 'Hiragana' },
+          { char: 'し', romaji: 'shi', row: 'S-Row', type: 'Hiragana' },
+          { char: 'す', romaji: 'su', row: 'S-Row', type: 'Hiragana' },
+          { char: 'せ', romaji: 'se', row: 'S-Row', type: 'Hiragana' },
+          { char: 'そ', romaji: 'so', row: 'S-Row', type: 'Hiragana' }
+        ],
+        tRow: [
+          { char: 'た', romaji: 'ta', row: 'T-Row', type: 'Hiragana' },
+          { char: 'ち', romaji: 'chi', row: 'T-Row', type: 'Hiragana' },
+          { char: 'つ', romaji: 'tsu', row: 'T-Row', type: 'Hiragana' },
+          { char: 'て', romaji: 'te', row: 'T-Row', type: 'Hiragana' },
+          { char: 'と', romaji: 'to', row: 'T-Row', type: 'Hiragana' }
+        ],
+        nRow: [
+          { char: 'な', romaji: 'na', row: 'N-Row', type: 'Hiragana' },
+          { char: 'に', romaji: 'ni', row: 'N-Row', type: 'Hiragana' },
+          { char: 'ぬ', romaji: 'nu', row: 'N-Row', type: 'Hiragana' },
+          { char: 'ね', romaji: 'ne', row: 'N-Row', type: 'Hiragana' },
+          { char: 'の', romaji: 'no', row: 'N-Row', type: 'Hiragana' }
+        ],
+        hRow: [
+          { char: 'は', romaji: 'ha', row: 'H-Row', type: 'Hiragana' },
+          { char: 'ひ', romaji: 'hi', row: 'H-Row', type: 'Hiragana' },
+          { char: 'ふ', romaji: 'fu', row: 'H-Row', type: 'Hiragana' },
+          { char: 'へ', romaji: 'he', row: 'H-Row', type: 'Hiragana' },
+          { char: 'ほ', romaji: 'ho', row: 'H-Row', type: 'Hiragana' }
+        ],
+        mRow: [
+          { char: 'ま', romaji: 'ma', row: 'M-Row', type: 'Hiragana' },
+          { char: 'み', romaji: 'mi', row: 'M-Row', type: 'Hiragana' },
+          { char: 'む', romaji: 'mu', row: 'M-Row', type: 'Hiragana' },
+          { char: 'め', romaji: 'me', row: 'M-Row', type: 'Hiragana' },
+          { char: 'も', romaji: 'mo', row: 'M-Row', type: 'Hiragana' }
+        ],
+        yRow: [
+          { char: 'や', romaji: 'ya', row: 'Y-Row', type: 'Hiragana' },
+          { char: 'ゆ', romaji: 'yu', row: 'Y-Row', type: 'Hiragana' },
+          { char: 'よ', romaji: 'yo', row: 'Y-Row', type: 'Hiragana' }
+        ],
+        rRow: [
+          { char: 'ら', romaji: 'ra', row: 'R-Row', type: 'Hiragana' },
+          { char: 'り', romaji: 'ri', row: 'R-Row', type: 'Hiragana' },
+          { char: 'る', romaji: 'ru', row: 'R-Row', type: 'Hiragana' },
+          { char: 'れ', romaji: 're', row: 'R-Row', type: 'Hiragana' },
+          { char: 'ろ', romaji: 'ro', row: 'R-Row', type: 'Hiragana' }
+        ],
+        wRow: [
+          { char: 'わ', romaji: 'wa', row: 'W-Row', type: 'Hiragana' },
+          { char: 'を', romaji: 'wo', row: 'W-Row', type: 'Hiragana' },
+          { char: 'ん', romaji: 'n', row: 'W-Row', type: 'Hiragana' }
+        ],
+        dakuten: [
+          { char: 'が', romaji: 'ga', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぎ', romaji: 'gi', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぐ', romaji: 'gu', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'げ', romaji: 'ge', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ご', romaji: 'go', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ざ', romaji: 'za', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'じ', romaji: 'ji', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ず', romaji: 'zu', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぜ', romaji: 'ze', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぞ', romaji: 'zo', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'だ', romaji: 'da', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぢ', romaji: 'ji', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'づ', romaji: 'zu', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'で', romaji: 'de', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ど', romaji: 'do', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ば', romaji: 'ba', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'び', romaji: 'bi', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぶ', romaji: 'bu', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'べ', romaji: 'be', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぼ', romaji: 'bo', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぱ', romaji: 'pa', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぴ', romaji: 'pi', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぷ', romaji: 'pu', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぺ', romaji: 'pe', row: 'Dakuten', type: 'Hiragana' },
+          { char: 'ぽ', romaji: 'po', row: 'Dakuten', type: 'Hiragana' }
+        ],
+        yoon: [
+          { char: 'きゃ', romaji: 'kya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'きゅ', romaji: 'kyu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'きょ', romaji: 'kyo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'しゃ', romaji: 'sha', row: 'Yōon', type: 'Hiragana' },
+          { char: 'しゅ', romaji: 'shu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'しょ', romaji: 'sho', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ちゃ', romaji: 'cha', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ちゅ', romaji: 'chu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ちょ', romaji: 'cho', row: 'Yōon', type: 'Hiragana' },
+          { char: 'にゃ', romaji: 'nya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'にゅ', romaji: 'nyu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'にょ', romaji: 'nyo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ひゃ', romaji: 'hya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ひゅ', romaji: 'hyu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ひょ', romaji: 'hyo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'みゃ', romaji: 'mya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'みゅ', romaji: 'myu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'みょ', romaji: 'myo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'りゃ', romaji: 'rya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'りゅ', romaji: 'ryu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'りょ', romaji: 'ryo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぎゃ', romaji: 'gya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぎゅ', romaji: 'gyu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぎょ', romaji: 'gyo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'じゃ', romaji: 'ja', row: 'Yōon', type: 'Hiragana' },
+          { char: 'じゅ', romaji: 'ju', row: 'Yōon', type: 'Hiragana' },
+          { char: 'じょ', romaji: 'jo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'びゃ', romaji: 'bya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'びゅ', romaji: 'byu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'びょ', romaji: 'byo', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぴゃ', romaji: 'pya', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぴゅ', romaji: 'pyu', row: 'Yōon', type: 'Hiragana' },
+          { char: 'ぴょ', romaji: 'pyo', row: 'Yōon', type: 'Hiragana' }
+        ]
+      },
+      katakana: {
+        vowels: [
+          { char: 'ア', romaji: 'a', row: 'Vowels', type: 'Katakana' },
+          { char: 'イ', romaji: 'i', row: 'Vowels', type: 'Katakana' },
+          { char: 'ウ', romaji: 'u', row: 'Vowels', type: 'Katakana' },
+          { char: 'エ', romaji: 'e', row: 'Vowels', type: 'Katakana' },
+          { char: 'オ', romaji: 'o', row: 'Vowels', type: 'Katakana' }
+        ],
+        kRow: [
+          { char: 'カ', romaji: 'ka', row: 'K-Row', type: 'Katakana' },
+          { char: 'キ', romaji: 'ki', row: 'K-Row', type: 'Katakana' },
+          { char: 'ク', romaji: 'ku', row: 'K-Row', type: 'Katakana' },
+          { char: 'ケ', romaji: 'ke', row: 'K-Row', type: 'Katakana' },
+          { char: 'コ', romaji: 'ko', row: 'K-Row', type: 'Katakana' }
+        ],
+        sRow: [
+          { char: 'サ', romaji: 'sa', row: 'S-Row', type: 'Katakana' },
+          { char: 'シ', romaji: 'shi', row: 'S-Row', type: 'Katakana' },
+          { char: 'ス', romaji: 'su', row: 'S-Row', type: 'Katakana' },
+          { char: 'セ', romaji: 'se', row: 'S-Row', type: 'Katakana' },
+          { char: 'ソ', romaji: 'so', row: 'S-Row', type: 'Katakana' }
+        ],
+        tRow: [
+          { char: 'タ', romaji: 'ta', row: 'T-Row', type: 'Katakana' },
+          { char: 'チ', romaji: 'chi', row: 'T-Row', type: 'Katakana' },
+          { char: 'ツ', romaji: 'tsu', row: 'T-Row', type: 'Katakana' },
+          { char: 'テ', romaji: 'te', row: 'T-Row', type: 'Katakana' },
+          { char: 'ト', romaji: 'to', row: 'T-Row', type: 'Katakana' }
+        ],
+        nRow: [
+          { char: 'ナ', romaji: 'na', row: 'N-Row', type: 'Katakana' },
+          { char: 'ニ', romaji: 'ni', row: 'N-Row', type: 'Katakana' },
+          { char: 'ヌ', romaji: 'nu', row: 'N-Row', type: 'Katakana' },
+          { char: 'ネ', romaji: 'ne', row: 'N-Row', type: 'Katakana' },
+          { char: 'ノ', romaji: 'no', row: 'N-Row', type: 'Katakana' }
+        ],
+        hRow: [
+          { char: 'ハ', romaji: 'ha', row: 'H-Row', type: 'Katakana' },
+          { char: 'ヒ', romaji: 'hi', row: 'H-Row', type: 'Katakana' },
+          { char: 'フ', romaji: 'fu', row: 'H-Row', type: 'Katakana' },
+          { char: 'ヘ', romaji: 'he', row: 'H-Row', type: 'Katakana' },
+          { char: 'ホ', romaji: 'ho', row: 'H-Row', type: 'Katakana' }
+        ],
+        mRow: [
+          { char: 'マ', romaji: 'ma', row: 'M-Row', type: 'Katakana' },
+          { char: 'ミ', romaji: 'mi', row: 'M-Row', type: 'Katakana' },
+          { char: 'ム', romaji: 'mu', row: 'M-Row', type: 'Katakana' },
+          { char: 'メ', romaji: 'me', row: 'M-Row', type: 'Katakana' },
+          { char: 'モ', romaji: 'mo', row: 'M-Row', type: 'Katakana' }
+        ],
+        yRow: [
+          { char: 'ヤ', romaji: 'ya', row: 'Y-Row', type: 'Katakana' },
+          { char: 'ユ', romaji: 'yu', row: 'Y-Row', type: 'Katakana' },
+          { char: 'ヨ', romaji: 'yo', row: 'Y-Row', type: 'Katakana' }
+        ],
+        rRow: [
+          { char: 'ラ', romaji: 'ra', row: 'R-Row', type: 'Katakana' },
+          { char: 'リ', romaji: 'ri', row: 'R-Row', type: 'Katakana' },
+          { char: 'ル', romaji: 'ru', row: 'R-Row', type: 'Katakana' },
+          { char: 'レ', romaji: 're', row: 'R-Row', type: 'Katakana' },
+          { char: 'ロ', romaji: 'ro', row: 'R-Row', type: 'Katakana' }
+        ],
+        wRow: [
+          { char: 'ワ', romaji: 'wa', row: 'W-Row', type: 'Katakana' },
+          { char: 'ヲ', romaji: 'wo', row: 'W-Row', type: 'Katakana' },
+          { char: 'ン', romaji: 'n', row: 'W-Row', type: 'Katakana' }
+        ],
+        dakuten: [
+          { char: 'ガ', romaji: 'ga', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ギ', romaji: 'gi', row: 'Dakuten', type: 'Katakana' },
+          { char: 'グ', romaji: 'gu', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ゲ', romaji: 'ge', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ゴ', romaji: 'go', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ザ', romaji: 'za', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ジ', romaji: 'ji', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ズ', romaji: 'zu', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ゼ', romaji: 'ze', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ゾ', romaji: 'zo', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ダ', romaji: 'da', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ヂ', romaji: 'ji', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ヅ', romaji: 'zu', row: 'Dakuten', type: 'Katakana' },
+          { char: 'デ', romaji: 'de', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ド', romaji: 'do', row: 'Dakuten', type: 'Katakana' },
+          { char: 'バ', romaji: 'ba', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ビ', romaji: 'bi', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ブ', romaji: 'bu', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ベ', romaji: 'be', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ボ', romaji: 'bo', row: 'Dakuten', type: 'Katakana' },
+          { char: 'パ', romaji: 'pa', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ピ', romaji: 'pi', row: 'Dakuten', type: 'Katakana' },
+          { char: 'プ', romaji: 'pu', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ペ', romaji: 'pe', row: 'Dakuten', type: 'Katakana' },
+          { char: 'ポ', romaji: 'po', row: 'Dakuten', type: 'Katakana' }
+        ],
+        yoon: [
+          { char: 'キャ', romaji: 'kya', row: 'Yōon', type: 'Katakana' },
+          { char: 'キュ', romaji: 'kyu', row: 'Yōon', type: 'Katakana' },
+          { char: 'キョ', romaji: 'kyo', row: 'Yōon', type: 'Katakana' },
+          { char: 'シャ', romaji: 'sha', row: 'Yōon', type: 'Katakana' },
+          { char: 'シュ', romaji: 'shu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ショ', romaji: 'sho', row: 'Yōon', type: 'Katakana' },
+          { char: 'チャ', romaji: 'cha', row: 'Yōon', type: 'Katakana' },
+          { char: 'チュ', romaji: 'chu', row: 'Yōon', type: 'Katakana' },
+          { char: 'チョ', romaji: 'cho', row: 'Yōon', type: 'Katakana' },
+          { char: 'ニャ', romaji: 'nya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ニュ', romaji: 'nyu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ニョ', romaji: 'nyo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ヒャ', romaji: 'hya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ヒュ', romaji: 'hyu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ヒョ', romaji: 'hyo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ミャ', romaji: 'mya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ミュ', romaji: 'myu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ミョ', romaji: 'myo', row: 'Yōon', type: 'Katakana' },
+          { char: 'リャ', romaji: 'rya', row: 'Yōon', type: 'Katakana' },
+          { char: 'リュ', romaji: 'ryu', row: 'Yōon', type: 'Katakana' },
+          { char: 'リョ', romaji: 'ryo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ギャ', romaji: 'gya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ギュ', romaji: 'gyu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ギョ', romaji: 'gyo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ジャ', romaji: 'ja', row: 'Yōon', type: 'Katakana' },
+          { char: 'ジュ', romaji: 'ju', row: 'Yōon', type: 'Katakana' },
+          { char: 'ジョ', romaji: 'jo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ビャ', romaji: 'bya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ビュ', romaji: 'byu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ビョ', romaji: 'byo', row: 'Yōon', type: 'Katakana' },
+          { char: 'ピャ', romaji: 'pya', row: 'Yōon', type: 'Katakana' },
+          { char: 'ピュ', romaji: 'pyu', row: 'Yōon', type: 'Katakana' },
+          { char: 'ピョ', romaji: 'pyo', row: 'Yōon', type: 'Katakana' }
+        ]
+      }
+    };
+
+    // 2. CONFIGURATION KEYS & PRESETS
+    const ROW_KEYS = [
+      { key: 'vowels', label: 'Vowels (a, i, u, e, o)', hiragana: 'あいうえお', katakana: 'アイウエオ' },
+      { key: 'kRow', label: 'K-Row (ka, ki, ku, ke, ko)', hiragana: 'かきくけこ', katakana: 'カキクケコ' },
+      { key: 'sRow', label: 'S-Row (sa, shi, su, se, so)', hiragana: 'さしすせそ', katakana: 'サシスセソ' },
+      { key: 'tRow', label: 'T-Row (ta, chi, tsu, te, to)', hiragana: 'たちつてと', katakana: 'タチツテト' },
+      { key: 'nRow', label: 'N-Row (na, ni, nu, ne, no)', hiragana: 'なにぬねの', katakana: 'ナニヌネノ' },
+      { key: 'hRow', label: 'H-Row (ha, hi, fu, he, ho)', hiragana: 'はひふへほ', katakana: 'ハヒフヘホ' },
+      { key: 'mRow', label: 'M-Row (ma, mi, mu, me, mo)', hiragana: 'まみむめも', katakana: 'マミムメモ' },
+      { key: 'yRow', label: 'Y-Row (ya, yu, yo)', hiragana: 'やゆよ', katakana: 'ヤユヨ' },
+      { key: 'rRow', label: 'R-Row (ra, ri, ru, re, ro)', hiragana: 'らりるれろ', katakana: 'ラリルレロ' },
+      { key: 'wRow', label: 'W-Row (wa, wo, n)', hiragana: 'わをん', katakana: 'ワヲン' },
+      { key: 'dakuten', label: 'Dakuten (ga, za, da, ba, pa...)', hiragana: 'がざだばぱ', katakana: 'ガザダバパ' },
+      { key: 'yoon', label: 'Yōon (kya, sho, cha...)', hiragana: 'きゃしゃちゃ', katakana: 'キャシャチャ' }
+    ];
+
+    // 3. APPLICATION STATE
+    const state = {
+      mode: 'flashcard',
+      selectedHiraganaRows: new Set(['vowels', 'kRow', 'sRow', 'tRow', 'nRow', 'hRow', 'mRow', 'yRow', 'rRow', 'wRow']),
+      selectedKatakanaRows: new Set(['vowels', 'kRow', 'sRow', 'tRow', 'nRow', 'hRow', 'mRow', 'yRow', 'rRow', 'wRow']),
+      sessionLength: 'all',
+      promptStyle: 'kana-to-romaji',
+
+      activeQueue: [],
+      currentIndex: 0,
+      correctCount: 0,
+      incorrectCount: 0,
+      wrongAnswers: [],
+      sessionStartTime: 0,
+      sessionEndTime: 0,
+      quizOptions: [],
+      quizAnswered: false,
+
+      // Lifetime progress metrics
+      lifetimeCorrect: 0,
+      lifetimeIncorrect: 0,
+      sessionsCompleted: 0
+    };
+
+    // 4. UTILITY FUNCTIONS
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 4b. LOCAL STORAGE PERSISTENCE METHODS
+    function saveSettings() {
+      const data = {
+        selectedHiraganaRows: Array.from(state.selectedHiraganaRows),
+        selectedKatakanaRows: Array.from(state.selectedKatakanaRows),
+        mode: state.mode,
+        theme: document.documentElement.getAttribute('data-theme') || 'dark',
+        lifetimeCorrect: state.lifetimeCorrect || 0,
+        lifetimeIncorrect: state.lifetimeIncorrect || 0,
+        sessionsCompleted: state.sessionsCompleted || 0
+      };
+      localStorage.setItem('kana_practice_settings', JSON.stringify(data));
+    }
+
+    function updateThemeIcon(theme) {
+      const themeIcon = document.getElementById('theme-icon');
+      if (theme === 'light') {
+        themeIcon.innerHTML = `
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        `;
+      } else {
+        themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+      }
+    }
+
+    function updateLifetimeStatsUI() {
+      const box = document.getElementById('lifetime-stats-box');
+      const countSpan = document.getElementById('lifetime-sessions-count');
+      const accuracySpan = document.getElementById('lifetime-accuracy-pct');
+      
+      if (state.sessionsCompleted && state.sessionsCompleted > 0) {
+        box.style.display = 'flex';
+        countSpan.textContent = state.sessionsCompleted;
+        
+        const total = state.lifetimeCorrect + state.lifetimeIncorrect;
+        const pct = total > 0 ? Math.round((state.lifetimeCorrect / total) * 100) : 0;
+        accuracySpan.textContent = `${pct}%`;
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function loadSettings() {
+      const raw = localStorage.getItem('kana_practice_settings');
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.selectedHiraganaRows) {
+          state.selectedHiraganaRows = new Set(data.selectedHiraganaRows);
+        }
+        if (data.selectedKatakanaRows) {
+          state.selectedKatakanaRows = new Set(data.selectedKatakanaRows);
+        }
+        if (data.mode) {
+          state.mode = data.mode;
+          document.querySelectorAll('.mode-selection .mode-card').forEach(card => {
+            card.classList.remove('active');
+            if (card.dataset.mode === state.mode) {
+              card.classList.add('active');
+            }
+          });
+        }
+        if (data.theme) {
+          document.documentElement.setAttribute('data-theme', data.theme);
+          updateThemeIcon(data.theme);
+        }
+        state.lifetimeCorrect = data.lifetimeCorrect || 0;
+        state.lifetimeIncorrect = data.lifetimeIncorrect || 0;
+        state.sessionsCompleted = data.sessionsCompleted || 0;
+        
+        updateLifetimeStatsUI();
+      } catch (e) {
+        console.error("Error loading settings from localStorage:", e);
+      }
+    }
+
+    // 4c. CONFETTI CELEBRATION ENGINE
+    let confettiParticles = [];
+    let confettiActive = false;
+    let confettiCanvas = null;
+    let confettiCtx = null;
+    
+    function startConfetti() {
+      confettiCanvas = document.getElementById('confetti-canvas');
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiCtx = confettiCanvas.getContext('2d');
+      confettiCanvas.style.display = 'block';
+      
+      confettiParticles = [];
+      const colors = ['#f472b6', '#38bdf8', '#fbbf24', '#34d399', '#a78bfa'];
+      
+      for (let i = 0; i < 90; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          r: Math.random() * 6 + 4,
+          d: Math.random() * confettiCanvas.height,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.random() * 10 - 5,
+          tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+          tiltAngle: 0
+        });
+      }
+      
+      confettiActive = true;
+      updateConfetti();
+    }
+    
+    function updateConfetti() {
+      if (!confettiActive) return;
+      
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      
+      let remains = false;
+      confettiParticles.forEach((p, idx) => {
+        p.tiltAngle += p.tiltAngleIncremental;
+        p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+        p.x += Math.sin(p.tiltAngle);
+        p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+        
+        if (p.y <= confettiCanvas.height) {
+          remains = true;
+        }
+        
+        confettiCtx.beginPath();
+        confettiCtx.lineWidth = p.r;
+        confettiCtx.strokeStyle = p.color;
+        confettiCtx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+        confettiCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+        confettiCtx.stroke();
+      });
+      
+      if (remains) {
+        requestAnimationFrame(updateConfetti);
+      } else {
+        stopConfetti();
+      }
+    }
+    
+    function stopConfetti() {
+      confettiActive = false;
+      if (confettiCanvas) {
+        confettiCanvas.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (confettiActive && confettiCanvas) {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+    });
+
+    // 5. UI RENDERERS AND DATA ASSEMBLY
+    const tableBody = document.getElementById('table-body');
+
+    function renderGroupsTable() {
+      tableBody.innerHTML = '';
+      
+      ROW_KEYS.forEach(row => {
+        const tr = document.createElement('tr');
+        
+        const hiraSelected = state.selectedHiraganaRows.has(row.key);
+        const kataSelected = state.selectedKatakanaRows.has(row.key);
+
+        tr.innerHTML = `
+          <td style="font-weight: 500;">${row.label}</td>
+          <td class="kana-cell-clickable ${hiraSelected ? 'selected' : ''}" data-type="hiragana">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+              <div class="row-checkbox"></div>
+              <span class="kana-col">${row.hiragana}</span>
+            </div>
+          </td>
+          <td class="kana-cell-clickable ${kataSelected ? 'selected' : ''}" data-type="katakana">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+              <div class="row-checkbox"></div>
+              <span class="kana-col">${row.katakana}</span>
+            </div>
+          </td>
+        `;
+
+        tr.querySelector('td[data-type="hiragana"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.selectedHiraganaRows.has(row.key)) {
+            if (state.selectedHiraganaRows.size + state.selectedKatakanaRows.size > 1) {
+              state.selectedHiraganaRows.delete(row.key);
+            }
+          } else {
+            state.selectedHiraganaRows.add(row.key);
+          }
+          renderGroupsTable();
+          saveSettings();
+        });
+
+        tr.querySelector('td[data-type="katakana"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.selectedKatakanaRows.has(row.key)) {
+            if (state.selectedHiraganaRows.size + state.selectedKatakanaRows.size > 1) {
+              state.selectedKatakanaRows.delete(row.key);
+            }
+          } else {
+            state.selectedKatakanaRows.add(row.key);
+          }
+          renderGroupsTable();
+          saveSettings();
+        });
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // 6. SCREEN CONTROLLER
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(scr => {
+        scr.classList.remove('active');
+        setTimeout(() => {
+          if (!scr.classList.contains('active')) {
+            scr.style.display = 'none';
+          }
+        }, 200);
+      });
+
+      const target = document.getElementById(screenId);
+      target.style.display = 'flex';
+      target.offsetHeight; // Reflow
+      target.classList.add('active');
+    }
+
+    // Wizard Step Controller JS
+    const setupStep1 = document.getElementById('setup-step-1');
+    const setupStep2 = document.getElementById('setup-step-2');
+    const stepDot1 = document.getElementById('step-dot-1');
+    const stepDot2 = document.getElementById('step-dot-2');
+    const welcomeTitle = document.getElementById('setup-welcome-title');
+    const welcomeDesc = document.getElementById('setup-welcome-desc');
+
+    function goToStep(stepNum) {
+      if (stepNum === 1) {
+        setupStep2.style.display = 'none';
+        setupStep1.style.display = 'flex';
+        stepDot2.classList.remove('active');
+        stepDot1.classList.add('active');
+        welcomeTitle.textContent = "Select Characters";
+        welcomeDesc.textContent = "Choose which characters you want to study.";
+      } else {
+        const pool = compileCharacterPool();
+        if (pool.length === 0) {
+          alert("Please select at least one Hiragana or Katakana row group!");
+          return;
+        }
+        setupStep1.style.display = 'none';
+        setupStep2.style.display = 'flex';
+        stepDot1.classList.remove('active');
+        stepDot2.classList.add('active');
+        welcomeTitle.textContent = "Learning Preferences";
+        welcomeDesc.textContent = "Choose how you want to learn and study.";
+      }
+    }
+
+    document.getElementById('goto-step2-btn').addEventListener('click', () => goToStep(2));
+    document.getElementById('backto-step1-btn').addEventListener('click', () => goToStep(1));
+
+    document.querySelectorAll('.mode-selection .mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.mode-selection .mode-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        state.mode = card.dataset.mode;
+        saveSettings();
+      });
+    });
+
+    // Theme toggler
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    
+    themeToggleBtn.addEventListener('click', () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      updateThemeIcon(newTheme);
+      saveSettings();
+    });
+
+    // Presets Row Button Listeners
+    document.getElementById('preset-all').addEventListener('click', () => {
+      ROW_KEYS.forEach(row => {
+        state.selectedHiraganaRows.add(row.key);
+        state.selectedKatakanaRows.add(row.key);
+      });
+      renderGroupsTable();
+      saveSettings();
+    });
+    
+    document.getElementById('preset-hira-only').addEventListener('click', () => {
+      state.selectedKatakanaRows.clear();
+      ROW_KEYS.forEach(row => {
+        state.selectedHiraganaRows.add(row.key);
+      });
+      renderGroupsTable();
+      saveSettings();
+    });
+
+    document.getElementById('preset-kata-only').addEventListener('click', () => {
+      state.selectedHiraganaRows.clear();
+      ROW_KEYS.forEach(row => {
+        state.selectedKatakanaRows.add(row.key);
+      });
+      renderGroupsTable();
+      saveSettings();
+    });
+
+    document.getElementById('preset-basic-only').addEventListener('click', () => {
+      state.selectedHiraganaRows.clear();
+      state.selectedKatakanaRows.clear();
+      ROW_KEYS.slice(0, 10).forEach(row => {
+        state.selectedHiraganaRows.add(row.key);
+        state.selectedKatakanaRows.add(row.key);
+      });
+      renderGroupsTable();
+      saveSettings();
+    });
+
+
+    // 7. GAME ENGINE CORE LOGIC
+    function compileCharacterPool() {
+      let pool = [];
+      
+      state.selectedHiraganaRows.forEach(rowKey => {
+        if (KANA_DATA.hiragana[rowKey]) {
+          pool = pool.concat(KANA_DATA.hiragana[rowKey]);
+        }
+      });
+
+      state.selectedKatakanaRows.forEach(rowKey => {
+        if (KANA_DATA.katakana[rowKey]) {
+          pool = pool.concat(KANA_DATA.katakana[rowKey]);
+        }
+      });
+
+      return pool;
+    }
+
+    function initSession(customPool = null) {
+      let pool = customPool || compileCharacterPool();
+      
+      if (pool.length === 0) {
+        alert("Please select at least one character group to practice!");
+        return;
+      }
+
+      pool = shuffleArray(pool);
+
+      state.sessionLength = 'all';
+      state.promptStyle = 'kana-to-romaji';
+
+      state.activeQueue = pool;
+      state.currentIndex = 0;
+      state.correctCount = 0;
+      state.incorrectCount = 0;
+      state.wrongAnswers = [];
+      state.sessionStartTime = Date.now();
+
+      launchGame();
+    }
+
+    function launchGame() {
+      // Hide all game screens
+      document.getElementById('flashcard-screen').style.display = 'none';
+      document.getElementById('quiz-screen').style.display = 'none';
+      document.getElementById('typing-screen').style.display = 'none';
+      document.getElementById('matching-screen').style.display = 'none';
+      document.getElementById('writing-screen').style.display = 'none';
+      document.getElementById('speed-screen').style.display = 'none';
+
+      if (state.mode === 'flashcard') {
+        setupFlashcardView();
+        showScreen('flashcard-screen');
+      } else if (state.mode === 'quiz') {
+        setupQuizQuestion();
+        showScreen('quiz-screen');
+      } else if (state.mode === 'typing') {
+        setupTypingQuestion();
+        showScreen('typing-screen');
+      } else if (state.mode === 'matching') {
+        setupMatchingRound();
+        showScreen('matching-screen');
+      } else if (state.mode === 'writing') {
+        setupWritingQuestion();
+        showScreen('writing-screen');
+      } else if (state.mode === 'speed') {
+        setupSpeedQuestion();
+        showScreen('speed-screen');
+      }
+    }
+
+    // 8. FLASHCARD VIEW ENGINE
+    const cardEl = document.getElementById('card');
+    
+    function toggleCardFlip() {
+      cardEl.classList.toggle('flipped');
+    }
+
+    cardEl.addEventListener('click', toggleCardFlip);
+
+    function setupFlashcardView() {
+      cardEl.classList.remove('flipped');
+      
+      const item = state.activeQueue[state.currentIndex];
+      const total = state.activeQueue.length;
+      
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('fc-progress-bar').style.width = `${progressPercent}%`;
+      
+      document.getElementById('fc-correct-count').textContent = state.correctCount;
+      document.getElementById('fc-incorrect-count').textContent = state.incorrectCount;
+
+      const tagFront = document.getElementById('fc-card-tag-front');
+      const tagBack = document.getElementById('fc-card-tag-back');
+      
+      [tagFront, tagBack].forEach(tag => {
+        tag.textContent = item.type;
+      });
+
+      const displayFront = document.getElementById('fc-display-front');
+      const displayBack = document.getElementById('fc-display-back');
+      const rowInfo = document.getElementById('fc-row-info');
+
+      displayFront.textContent = item.char;
+      displayFront.style.fontFamily = "'Noto Sans JP', sans-serif";
+      displayFront.style.fontSize = item.char.length > 1 ? "4.5rem" : "6.5rem";
+      
+      displayBack.textContent = item.romaji;
+      displayBack.style.fontFamily = "'Outfit', sans-serif";
+      displayBack.style.fontSize = "4.5rem";
+
+      rowInfo.textContent = `Group: ${item.row}`;
+    }
+
+    function handleFlashcardAnswer(isCorrect) {
+      const item = state.activeQueue[state.currentIndex];
+      
+      if (isCorrect) {
+        state.correctCount++;
+      } else {
+        state.incorrectCount++;
+        state.wrongAnswers.push(item);
+      }
+
+      state.currentIndex++;
+      
+      if (state.currentIndex < state.activeQueue.length) {
+        setupFlashcardView();
+      } else {
+        finishSession();
+      }
+    }
+
+    document.getElementById('fc-correct-btn').addEventListener('click', () => handleFlashcardAnswer(true));
+    document.getElementById('fc-wrong-btn').addEventListener('click', () => handleFlashcardAnswer(false));
+    document.getElementById('exit-fc-btn').addEventListener('click', () => {
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const activeScreen = document.querySelector('.screen.active');
+      if (!activeScreen) return;
+      
+      if (activeScreen.id === 'flashcard-screen') {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleCardFlip();
+        } else if (e.key === 'ArrowLeft') {
+          handleFlashcardAnswer(false);
+        } else if (e.key === 'ArrowRight') {
+          handleFlashcardAnswer(true);
+        }
+      }
+    });
+
+
+    // 9. MULTIPLE CHOICE / QUIZ ENGINE
+    const quizQuestionCard = document.getElementById('quiz-question-card');
+    const quizDisplayQ = document.getElementById('quiz-display-question');
+    const quizOptionsContainer = document.getElementById('quiz-options-container');
+
+    function getQuizDistractors(correctItem) {
+      const correctVal = correctItem.romaji;
+      const optionSet = new Set([correctVal]);
+
+      const targetDataset = correctItem.type === 'Hiragana' ? KANA_DATA.hiragana : KANA_DATA.katakana;
+      
+      const siblingRow = targetDataset[ROW_KEYS.find(rk => rk.label.includes(correctItem.row))?.key || 'vowels'] || [];
+      const shuffledSiblings = shuffleArray(siblingRow);
+      
+      for (const sib of shuffledSiblings) {
+        const val = sib.romaji;
+        if (val !== correctVal) {
+          optionSet.add(val);
+        }
+        if (optionSet.size === 4) break;
+      }
+
+      if (optionSet.size < 4) {
+        const shuffledQueue = shuffleArray(state.activeQueue);
+        for (const item of shuffledQueue) {
+          const val = item.romaji;
+          if (val !== correctVal) {
+            optionSet.add(val);
+          }
+          if (optionSet.size === 4) break;
+        }
+      }
+
+      if (optionSet.size < 4) {
+        const globalPool = compileCharacterPool();
+        const shuffledPool = shuffleArray(globalPool);
+        for (const item of shuffledPool) {
+          const val = item.romaji;
+          if (val !== correctVal) {
+            optionSet.add(val);
+          }
+          if (optionSet.size === 4) break;
+        }
+      }
+
+      return shuffleArray(Array.from(optionSet));
+    }
+
+    function setupQuizQuestion() {
+      state.quizAnswered = false;
+      const item = state.activeQueue[state.currentIndex];
+      const total = state.activeQueue.length;
+
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+      document.getElementById('quiz-correct-count').textContent = state.correctCount;
+      document.getElementById('quiz-incorrect-count').textContent = state.incorrectCount;
+
+      const quizTag = document.getElementById('quiz-card-tag');
+      quizTag.textContent = item.type;
+      
+      document.getElementById('quiz-row-info').textContent = `Group: ${item.row}`;
+
+      const promptLabel = document.getElementById('quiz-prompt-label');
+      promptLabel.textContent = "Select Romaji For:";
+      quizDisplayQ.textContent = item.char;
+      quizDisplayQ.style.fontSize = item.char.length > 1 ? "4.5rem" : "6rem";
+      quizDisplayQ.style.fontFamily = "'Noto Sans JP', sans-serif";
+
+      const options = getQuizDistractors(item);
+      state.quizOptions = options;
+
+      quizOptionsContainer.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => checkQuizAnswer(opt, btn));
+        quizOptionsContainer.appendChild(btn);
+      });
+    }
+
+    function checkQuizAnswer(selectedVal, clickedBtn) {
+      if (state.quizAnswered) return;
+      state.quizAnswered = true;
+
+      const item = state.activeQueue[state.currentIndex];
+      const correctVal = item.romaji;
+      const isCorrect = selectedVal === correctVal;
+
+      const optionButtons = quizOptionsContainer.querySelectorAll('.quiz-option');
+      optionButtons.forEach(btn => btn.classList.add('disabled'));
+
+      if (isCorrect) {
+        state.correctCount++;
+        clickedBtn.classList.add('correct');
+        
+        setTimeout(() => {
+          advanceQuiz();
+        }, 500);
+      } else {
+        state.incorrectCount++;
+        state.wrongAnswers.push(item);
+        clickedBtn.classList.add('incorrect');
+        quizQuestionCard.classList.add('shake');
+
+        optionButtons.forEach(btn => {
+          if (btn.textContent === correctVal) {
+            btn.classList.add('correct');
+          }
+        });
+
+        setTimeout(() => {
+          quizQuestionCard.classList.remove('shake');
+          advanceQuiz();
+        }, 1200);
+      }
+    }
+
+    function advanceQuiz() {
+      state.currentIndex++;
+      if (state.currentIndex < state.activeQueue.length) {
+        setupQuizQuestion();
+      } else {
+        finishSession();
+      }
+    }
+
+    document.getElementById('exit-quiz-btn').addEventListener('click', () => {
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 10. KEYBOARD TYPING GAME ENGINE
+    const typingInput = document.getElementById('typing-input');
+    
+    function setupTypingQuestion() {
+      state.quizAnswered = false;
+      typingInput.value = '';
+      typingInput.style.borderColor = '';
+      typingInput.style.backgroundColor = '';
+      
+      const item = state.activeQueue[state.currentIndex];
+      const total = state.activeQueue.length;
+      
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('typing-progress-bar').style.width = `${progressPercent}%`;
+      
+      document.getElementById('typing-correct-count').textContent = state.correctCount;
+      document.getElementById('typing-incorrect-count').textContent = state.incorrectCount;
+      
+      document.getElementById('typing-card-tag').textContent = item.type;
+      document.getElementById('typing-display-question').textContent = item.char;
+      document.getElementById('typing-row-info').textContent = `Group: ${item.row}`;
+      document.getElementById('typing-correct-feedback').style.display = 'none';
+      
+      setTimeout(() => typingInput.focus(), 100);
+    }
+
+    function checkTypingAnswer() {
+      if (state.quizAnswered) return;
+      
+      const item = state.activeQueue[state.currentIndex];
+      const userVal = typingInput.value.trim().toLowerCase();
+      const correctVal = item.romaji.toLowerCase();
+      
+      state.quizAnswered = true;
+      
+      if (userVal === correctVal) {
+        state.correctCount++;
+        typingInput.style.borderColor = 'var(--correct)';
+        typingInput.style.backgroundColor = 'var(--correct-bg)';
+        
+        setTimeout(() => {
+          advanceTyping();
+        }, 500);
+      } else {
+        state.incorrectCount++;
+        state.wrongAnswers.push(item);
+        typingInput.style.borderColor = 'var(--incorrect)';
+        typingInput.style.backgroundColor = 'var(--incorrect-bg)';
+        document.getElementById('typing-question-card').classList.add('shake');
+        
+        const feedback = document.getElementById('typing-correct-feedback');
+        feedback.textContent = `Correct Romaji: ${correctVal}`;
+        feedback.style.display = 'block';
+        
+        setTimeout(() => {
+          document.getElementById('typing-question-card').classList.remove('shake');
+          advanceTyping();
+        }, 1500);
+      }
+    }
+
+    function advanceTyping() {
+      state.currentIndex++;
+      if (state.currentIndex < state.activeQueue.length) {
+        setupTypingQuestion();
+      } else {
+        finishSession();
+      }
+    }
+
+    typingInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        checkTypingAnswer();
+      }
+    });
+
+    document.getElementById('exit-typing-btn').addEventListener('click', () => {
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 11. MATCHING PAIRS GAME ENGINE
+    let selectedMatchingCard = null;
+    let matchedPairsCount = 0;
+    let matchingItems = [];
+
+    function setupMatchingRound() {
+      const startIdx = state.currentIndex;
+      const endIdx = Math.min(startIdx + 4, state.activeQueue.length);
+      matchingItems = state.activeQueue.slice(startIdx, endIdx);
+      
+      if (matchingItems.length === 0) {
+        finishSession();
+        return;
+      }
+      
+      matchedPairsCount = 0;
+      selectedMatchingCard = null;
+      
+      const total = state.activeQueue.length;
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('matching-progress-bar').style.width = `${progressPercent}%`;
+      
+      document.getElementById('matching-correct-count').textContent = state.correctCount;
+      document.getElementById('matching-incorrect-count').textContent = state.incorrectCount;
+      
+      let cards = [];
+      matchingItems.forEach((item, index) => {
+        cards.push({ id: index, valType: 'kana', text: item.char });
+        cards.push({ id: index, valType: 'romaji', text: item.romaji });
+      });
+      
+      cards = shuffleArray(cards);
+      
+      const grid = document.getElementById('matching-grid');
+      grid.innerHTML = '';
+      
+      cards.forEach(card => {
+        const cardBtn = document.createElement('button');
+        cardBtn.className = 'matching-card';
+        cardBtn.textContent = card.text;
+        if (card.valType === 'kana') {
+          cardBtn.style.fontFamily = "'Noto Sans JP', sans-serif";
+        }
+        
+        cardBtn.addEventListener('click', () => {
+          if (cardBtn.classList.contains('matched') || cardBtn.classList.contains('selected')) return;
+          
+          cardBtn.classList.add('selected');
+          
+          if (!selectedMatchingCard) {
+            selectedMatchingCard = { btn: cardBtn, data: card };
+          } else {
+            const first = selectedMatchingCard.data;
+            const second = card;
+            
+            if (first.id === second.id && first.valType !== second.valType) {
+              // Match!
+              cardBtn.classList.remove('selected');
+              cardBtn.classList.add('matched');
+              selectedMatchingCard.btn.classList.remove('selected');
+              selectedMatchingCard.btn.classList.add('matched');
+              
+              state.correctCount++;
+              matchedPairsCount++;
+              selectedMatchingCard = null;
+              
+              document.getElementById('matching-correct-count').textContent = state.correctCount;
+              
+              if (matchedPairsCount === matchingItems.length) {
+                setTimeout(() => {
+                  state.currentIndex += matchingItems.length;
+                  if (state.currentIndex < state.activeQueue.length) {
+                    setupMatchingRound();
+                  } else {
+                    finishSession();
+                  }
+                }, 800);
+              }
+            } else {
+              // Mismatch
+              const currentBtn = cardBtn;
+              const prevBtn = selectedMatchingCard.btn;
+              
+              currentBtn.style.borderColor = 'var(--incorrect)';
+              prevBtn.style.borderColor = 'var(--incorrect)';
+              
+              state.incorrectCount++;
+              document.getElementById('matching-incorrect-count').textContent = state.incorrectCount;
+              
+              const missedItem = matchingItems[second.id];
+              if (!state.wrongAnswers.includes(missedItem)) {
+                state.wrongAnswers.push(missedItem);
+              }
+              
+              setTimeout(() => {
+                currentBtn.classList.remove('selected');
+                prevBtn.classList.remove('selected');
+                currentBtn.style.borderColor = '';
+                prevBtn.style.borderColor = '';
+              }, 600);
+              selectedMatchingCard = null;
+            }
+          }
+        });
+        grid.appendChild(cardBtn);
+      });
+    }
+
+    document.getElementById('exit-matching-btn').addEventListener('click', () => {
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 12. WRITING BOARD GAME ENGINE
+    const canvas = document.getElementById('writing-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasGuide = document.getElementById('canvas-guide-char');
+    const assessmentBox = document.getElementById('writing-assessment-box');
+    let isDrawing = false;
+    let hasGuide = true;
+
+    function setupWritingQuestion() {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      assessmentBox.style.display = 'none';
+      document.getElementById('canvas-reveal-btn').style.display = 'block';
+
+      const item = state.activeQueue[state.currentIndex];
+      const total = state.activeQueue.length;
+      
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('writing-progress-bar').style.width = `${progressPercent}%`;
+
+      document.getElementById('writing-correct-count').textContent = state.correctCount;
+      document.getElementById('writing-incorrect-count').textContent = state.incorrectCount;
+
+      document.getElementById('writing-card-tag').textContent = item.type;
+      document.getElementById('writing-row-info').textContent = `Group: ${item.row}`;
+      canvasGuide.textContent = item.char;
+
+      document.getElementById('writing-correct-romaji').textContent = item.romaji;
+      
+      if (hasGuide) {
+        canvasGuide.classList.remove('hidden');
+      } else {
+        canvasGuide.classList.add('hidden');
+      }
+
+      initWritingCanvasListeners();
+    }
+
+    let lastX = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let lastWidth = 5;
+
+    function initWritingCanvasListeners() {
+      function startDrawing(e) {
+        isDrawing = true;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        lastX = (clientX - rect.left) * scaleX;
+        lastY = (clientY - rect.top) * scaleY;
+        lastTime = Date.now();
+        lastWidth = 5;
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+      }
+      function stopDrawing() {
+        isDrawing = false;
+        ctx.beginPath();
+      }
+      function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (clientX - rect.left) * scaleX;
+        const y = (clientY - rect.top) * scaleY;
+        const now = Date.now();
+        
+        const d = Math.sqrt((x - lastX) * (x - lastX) + (y - lastY) * (y - lastY));
+        const dt = Math.max(1, now - lastTime);
+        const speed = d / dt;
+        
+        // High speed = thin stroke, Low speed = thick stroke
+        const targetWidth = Math.max(1.8, Math.min(8.0, 8.0 - speed * 1.8));
+        ctx.lineWidth = lastWidth * 0.6 + targetWidth * 0.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        ctx.strokeStyle = currentTheme === 'light' ? '#0f172a' : '#f8fafc';
+        
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        
+        lastX = x;
+        lastY = y;
+        lastTime = now;
+        lastWidth = ctx.lineWidth;
+      }
+
+      canvas.removeEventListener('mousedown', startDrawing);
+      canvas.removeEventListener('mousemove', draw);
+      canvas.removeEventListener('mouseup', stopDrawing);
+      canvas.removeEventListener('mouseleave', stopDrawing);
+      
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseleave', stopDrawing);
+      
+      canvas.addEventListener('touchstart', startDrawing, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', stopDrawing);
+    }
+
+    document.getElementById('canvas-clear-btn').addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+
+    const guideToggleBtn = document.getElementById('canvas-guide-btn');
+    guideToggleBtn.addEventListener('click', () => {
+      hasGuide = !hasGuide;
+      if (hasGuide) {
+        canvasGuide.classList.remove('hidden');
+        guideToggleBtn.textContent = 'Hide Guide';
+      } else {
+        canvasGuide.classList.add('hidden');
+        guideToggleBtn.textContent = 'Show Guide';
+      }
+    });
+
+    document.getElementById('canvas-reveal-btn').addEventListener('click', (e) => {
+      e.target.style.display = 'none';
+      assessmentBox.style.display = 'block';
+    });
+
+    function handleWritingAssessment(isCorrect) {
+      const item = state.activeQueue[state.currentIndex];
+      if (isCorrect) {
+        state.correctCount++;
+      } else {
+        state.incorrectCount++;
+        state.wrongAnswers.push(item);
+      }
+      
+      state.currentIndex++;
+      if (state.currentIndex < state.activeQueue.length) {
+        setupWritingQuestion();
+      } else {
+        finishSession();
+      }
+    }
+
+    document.getElementById('writing-correct-btn').addEventListener('click', () => handleWritingAssessment(true));
+    document.getElementById('writing-wrong-btn').addEventListener('click', () => handleWritingAssessment(false));
+    document.getElementById('exit-writing-btn').addEventListener('click', () => {
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 13. SPEED RUSH GAME ENGINE
+    let speedTimer = null;
+    let speedTimeLeft = 100;
+    let speedCorrectAnswer = false;
+
+    function setupSpeedQuestion() {
+      if (speedTimer) clearInterval(speedTimer);
+
+      const item = state.activeQueue[state.currentIndex];
+      const total = state.activeQueue.length;
+
+      const progressPercent = (state.currentIndex / total) * 100;
+      document.getElementById('speed-timer-bar').style.width = '100%';
+
+      document.getElementById('speed-correct-count').textContent = state.correctCount;
+      document.getElementById('speed-incorrect-count').textContent = state.incorrectCount;
+
+      const isCorrectPair = Math.random() < 0.5;
+      let displayRomaji = item.romaji;
+
+      if (!isCorrectPair) {
+        const pool = compileCharacterPool();
+        const distractors = pool.filter(p => p.romaji !== item.romaji);
+        if (distractors.length > 0) {
+          displayRomaji = distractors[Math.floor(Math.random() * distractors.length)].romaji;
+        }
+      }
+
+      speedCorrectAnswer = (displayRomaji === item.romaji);
+
+      document.getElementById('speed-card-tag').textContent = item.type;
+      document.getElementById('speed-display-char').textContent = item.char;
+      document.getElementById('speed-display-romaji').textContent = displayRomaji;
+      document.getElementById('speed-row-info').textContent = `Group: ${item.row}`;
+
+      // Start Countdown
+      speedTimeLeft = 100;
+      const timerBar = document.getElementById('speed-timer-bar');
+      timerBar.style.width = '100%';
+
+      const duration = 3000; // 3 seconds
+      const step = 30; // 30ms step
+      const decrement = (step / duration) * 100;
+
+      speedTimer = setInterval(() => {
+        speedTimeLeft -= decrement;
+        if (speedTimeLeft <= 0) {
+          clearInterval(speedTimer);
+          timerBar.style.width = '0%';
+          handleSpeedAnswer(null); // Timeout
+        } else {
+          timerBar.style.width = `${speedTimeLeft}%`;
+        }
+      }, step);
+    }
+
+    function handleSpeedAnswer(userAnswer) {
+      if (speedTimer) clearInterval(speedTimer);
+
+      const item = state.activeQueue[state.currentIndex];
+      const speedBox = document.getElementById('speed-question-card');
+
+      let isCorrect = false;
+      if (userAnswer !== null) {
+        isCorrect = (userAnswer === speedCorrectAnswer);
+      }
+
+      if (isCorrect) {
+        state.correctCount++;
+        speedBox.style.borderColor = 'var(--correct)';
+        setTimeout(() => {
+          speedBox.style.borderColor = '';
+          advanceSpeed();
+        }, 200);
+      } else {
+        state.incorrectCount++;
+        state.wrongAnswers.push(item);
+        speedBox.style.borderColor = 'var(--incorrect)';
+        speedBox.classList.add('shake');
+
+        setTimeout(() => {
+          speedBox.style.borderColor = '';
+          speedBox.classList.remove('shake');
+          advanceSpeed();
+        }, 600);
+      }
+    }
+
+    function advanceSpeed() {
+      state.currentIndex++;
+      if (state.currentIndex < state.activeQueue.length) {
+        setupSpeedQuestion();
+      } else {
+        finishSession();
+      }
+    }
+
+    document.getElementById('speed-true-btn').addEventListener('click', () => handleSpeedAnswer(true));
+    document.getElementById('speed-false-btn').addEventListener('click', () => handleSpeedAnswer(false));
+    
+    document.getElementById('exit-speed-btn').addEventListener('click', () => {
+      if (speedTimer) clearInterval(speedTimer);
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 14. SUMMARY & STATS DISPLAY ENGINE
+    const accuracyRing = document.getElementById('results-circle');
+    const accuracyPct = document.getElementById('results-accuracy-pct');
+    const reviewListContainer = document.getElementById('results-review-list');
+    const retryWrongBtn = document.getElementById('results-retry-wrong-btn');
+
+    function finishSession() {
+      state.sessionEndTime = Date.now();
+      
+      const total = state.activeQueue.length;
+      const correct = state.correctCount;
+      const incorrect = state.incorrectCount;
+      const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+      accuracyPct.textContent = `${percent}%`;
+      const strokeOffset = 440 - (440 * percent) / 100;
+      accuracyRing.style.strokeDashoffset = strokeOffset;
+
+      document.getElementById('results-correct-stat').textContent = correct;
+      document.getElementById('results-incorrect-stat').textContent = incorrect;
+
+      const timeMs = state.sessionEndTime - state.sessionStartTime;
+      const timeSecTotal = Math.floor(timeMs / 1000);
+      const minutes = Math.floor(timeSecTotal / 60);
+      const seconds = timeSecTotal % 60;
+      document.getElementById('results-time-stat').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+      const avgSpeed = total > 0 ? (timeSecTotal / total).toFixed(1) : '0.0';
+      document.getElementById('results-speed-stat').textContent = `${avgSpeed}s`;
+
+      const headline = document.getElementById('results-headline');
+      const subtext = document.getElementById('results-subtext');
+
+      if (percent === 100) {
+        headline.textContent = "Done!";
+        subtext.textContent = "Perfect score! Outstanding work.";
+      } else if (percent >= 80) {
+        headline.textContent = "Great job!";
+        subtext.textContent = "Excellent progress.";
+      } else if (percent >= 50) {
+        headline.textContent = "Keep practicing!";
+        subtext.textContent = "Practice makes perfect.";
+      } else {
+        headline.textContent = "Take your time";
+        subtext.textContent = "Review and try again.";
+      }
+
+      reviewListContainer.innerHTML = '';
+      if (state.wrongAnswers.length === 0) {
+        reviewListContainer.innerHTML = `
+          <div class="review-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span>No mistakes made. Keep it up!</span>
+          </div>
+        `;
+        retryWrongBtn.style.display = 'none';
+      } else {
+        const uniqueWrongs = [];
+        const seen = new Set();
+        state.wrongAnswers.forEach(item => {
+          const key = `${item.char}-${item.type}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            uniqueWrongs.push(item);
+          }
+        });
+
+        uniqueWrongs.forEach(item => {
+          const badge = document.createElement('div');
+          badge.className = 'review-item';
+          badge.innerHTML = `
+            <span class="review-item-kana">${item.char}</span>
+            <span class="review-item-romaji">${item.romaji}</span>
+          `;
+          reviewListContainer.appendChild(badge);
+        });
+
+        retryWrongBtn.style.display = 'flex';
+      }
+
+      // Update lifetime stats
+      state.sessionsCompleted = (state.sessionsCompleted || 0) + 1;
+      state.lifetimeCorrect = (state.lifetimeCorrect || 0) + correct;
+      state.lifetimeIncorrect = (state.lifetimeIncorrect || 0) + incorrect;
+      saveSettings();
+      updateLifetimeStatsUI();
+
+      if (percent >= 80) {
+        startConfetti();
+      }
+
+      showScreen('results-screen');
+    }
+
+    document.getElementById('results-restart-btn').addEventListener('click', () => {
+      stopConfetti();
+      initSession();
+    });
+
+    document.getElementById('results-retry-wrong-btn').addEventListener('click', () => {
+      stopConfetti();
+      const wrongsList = [...state.wrongAnswers];
+      initSession(wrongsList);
+    });
+
+    document.getElementById('results-exit-btn').addEventListener('click', () => {
+      stopConfetti();
+      goToStep(2);
+      showScreen('setup-screen');
+    });
+
+
+    // 15. INITIALIZATION ON WINDOW LOAD
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      renderGroupsTable();
+      
+      document.getElementById('start-btn').addEventListener('click', () => {
+        initSession();
+      });
+    });
+
+  </script>
+</body>
+</html>
