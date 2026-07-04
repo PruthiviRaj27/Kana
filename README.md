@@ -1,4 +1,4 @@
-# 🌸 Kana Practice
+# Kana Practice
 
 A clean, beautiful, single-page web application to master the Japanese alphabets (**Hiragana** and **Katakana**). Built with zero dependencies, raw HTML5, CSS3, and Vanilla JavaScript, this offline-ready application is designed to be highly responsive, lightweight, and visual.
 
